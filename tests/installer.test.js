@@ -86,7 +86,7 @@ test("fresh install, custom Codex home, doctor, and ownership-aware uninstall", 
   write(f.paths.override, "This file takes precedence\n");
   const unusedHome = path.join(f.base, "unused");
   f.env.CODEX_HOME = unusedHome;
-  const options = ["--codex-home", f.codexHome];
+  const options = [`--codex-home=${f.codexHome}`];
   assert(call(f, ["install", "--dry-run", ...options]).dryRun);
   assert(!fs.existsSync(f.files.skill));
   const result = call(f, ["install", ...options]);
