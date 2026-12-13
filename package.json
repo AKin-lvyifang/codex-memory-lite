@@ -1,7 +1,7 @@
 {
   "name": "codex-memory-lite",
-  "version": "2.0.0",
-  "description": "Automatic, project-scoped memory for Codex with safe hooks, recovery, and one-command installation.",
+  "version": "3.0.0",
+  "description": "A Codex Skill and optional rules for keeping project progress across sessions.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,31 +13,19 @@
     "codex-memory-lite": "bin/codex-memory-lite.js"
   },
   "files": [
-    "ai/hooks/",
     "bin/",
-    "config/",
-    "docs/how-it-works.md",
-    "docs/how-it-works.zh-CN.md",
-    "docs/install.md",
-    "docs/install.zh-CN.md",
-    "docs/migration-v1.md",
-    "docs/migration-v1.zh-CN.md",
-    "docs/releases/v2.0.0.md",
     "lib/",
+    "skills/",
+    "templates/",
+    "docs/",
+    "scripts/install.sh",
+    "README.zh-CN.md",
     "CHANGELOG.md",
     "CHANGELOG.zh-CN.md",
-    "README.zh-CN.md",
-    "scripts/install.sh",
-    "skills/codex-memory/SKILL.md",
-    "skills/codex-memory/agents/",
-    "skills/codex-memory/references/",
-    "skills/codex-memory/scripts/",
     "VERSION"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.js && python3 -m unittest discover -s skills/codex-memory/tests -v",
-    "test:installer": "node --test tests/*.test.js",
-    "test:skill": "python3 -m unittest discover -s skills/codex-memory/tests -v",
+    "test": "node --test tests/*.test.js",
     "package:release": "node scripts/package-release.mjs",
     "verify:release": "node scripts/verify-release.mjs"
   },
@@ -46,9 +34,10 @@
   },
   "keywords": [
     "codex",
-    "memory",
-    "agent",
-    "hooks",
-    "openai"
-  ]
+    "skill",
+    "project-memory"
+  ],
+  "dependencies": {
+    "smol-toml": "1.9.1"
+  }
 }

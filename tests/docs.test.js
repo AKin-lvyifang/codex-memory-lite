@@ -45,18 +45,18 @@ test("all local Markdown links resolve", () => {
   assert.deepEqual(missing, []);
 });
 
-test("README first-run paths and versions match the package", () => {
+test("version and install guidance match the manifest", () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, "package-lock.json"), "utf8"));
   const version = fs.readFileSync(path.join(ROOT, "VERSION"), "utf8").trim();
-  assert.equal(version, pkg.version);
+  assert.equal(pkg.version, version);
+  assert.equal(lock.version, version);
+  assert.equal(lock.packages[""].version, version);
   for (const file of ["README.md", "README.zh-CN.md"]) {
     const text = fs.readFileSync(path.join(ROOT, file), "utf8");
-    assert.match(text, new RegExp(`v${pkg.version.replace(/\./g, "\\.")}`));
-    assert.equal(text.includes(INSTALL), true);
-    assert.equal(text.includes("https://github.com/AKin-lvyifang/codex-memory-lite"), true);
-    assert.equal(text.includes("doctor"), true);
+    assert(text.includes(`v${version}`));
+    assert(text.includes(INSTALL));
+    assert(text.includes("~/.agents/skills/"));
+    assert(text.includes("templates/AGENTS-snippet.md"));
   }
-  const hero = `docs/images/codex-memory-lite-v${version}.png`;
-  assert.equal(fs.existsSync(path.join(ROOT, hero)), true);
-  assert.equal(fs.readFileSync(path.join(ROOT, "README.md"), "utf8").includes(`/v${version}/${hero}`), true);
 });

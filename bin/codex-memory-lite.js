@@ -1,98 +1,73 @@
 #!/usr/bin/env node
-
 "use strict";
 
-const path = require("path");
-const {
-  doctor,
-  install,
-  uninstall,
-} = require("../lib/installer");
-const { version: VERSION } = require("../package.json");
+const os = require("node:os");
+const path = require("node:path");
+const { parseArgs } = require("node:util");
+const { run, VERSION } = require("../lib/installer");
 
-function usage() {
-  process.stdout.write(`Codex Memory Lite
+function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      "codex-home": { type: "string" },
+      "dry-run": { type: "boolean" },
+      "no-rules": { type: "boolean" },
+      backup: { type: "string" },
+      json: { type: "boolean" },
+      help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
+    },
+  });
+  let [command = "install"] = positionals;
+  if (values.help || command === "help") {
+    process.stdout.write(`Codex Memory Lite ${VERSION}
 
-Usage:
-  codex-memory-lite install [--codex-home PATH] [--dry-run] [--json]
-  codex-memory-lite update [--codex-home PATH] [--dry-run] [--json]
-  codex-memory-lite doctor [--codex-home PATH] [--json]
-  codex-memory-lite uninstall [--codex-home PATH] [--purge-config] [--json]
-  codex-memory-lite version
+Commands
+  install [--no-rules]
+  migrate-v2 [--no-rules]
+  update (alias for migrate-v2)
+  rollback --backup PATH
+  doctor
+  uninstall
 
-Install and update always back up existing Codex Memory files first.
-Uninstall keeps project .codex-memory folders and V2 configuration by default.
+Options
+  --codex-home PATH  Config location (default: CODEX_HOME or ~/.codex)
+  --dry-run          Preview file changes
+  --json             Print machine-readable output
+  --version          Print the CLI version
 `);
-}
-
-function parseArgs(argv) {
-  const values = [...argv];
-  let command = "install";
-  if (values[0] && !values[0].startsWith("-")) command = values.shift();
-  const options = {
-    codexHome: process.env.CODEX_HOME || path.join(require("os").homedir(), ".codex"),
-    dryRun: false,
-    json: false,
-    purgeConfig: false,
-  };
-  while (values.length) {
-    const value = values.shift();
-    if (value === "--codex-home") {
-      const target = values.shift();
-      if (!target) throw new Error("--codex-home requires a path");
-      options.codexHome = path.resolve(target);
-    } else if (value === "--dry-run") {
-      options.dryRun = true;
-    } else if (value === "--json") {
-      options.json = true;
-    } else if (value === "--purge-config") {
-      options.purgeConfig = true;
-    } else if (value === "--help" || value === "-h") {
-      options.help = true;
-    } else if (value === "--version" || value === "-v") {
-      options.version = true;
-    } else {
-      throw new Error(`unknown option: ${value}`);
-    }
-  }
-  return { command, options };
-}
-
-function printResult(result, asJson) {
-  if (asJson) {
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
-  process.stdout.write(`${result.title}\n`);
-  for (const line of result.lines || []) process.stdout.write(`${line}\n`);
-  for (const warning of result.warnings || []) process.stdout.write(`Warning: ${warning}\n`);
-}
-
-async function main() {
-  const { command, options } = parseArgs(process.argv.slice(2));
-  if (options.help || command === "help") {
-    usage();
-    return;
-  }
-  if (options.version || command === "version") {
+  if (values.version || command === "version") {
     process.stdout.write(`${VERSION}\n`);
     return;
   }
-  let result;
-  if (command === "install" || command === "update") {
-    result = install(options);
-  } else if (command === "doctor") {
-    result = doctor(options);
-  } else if (command === "uninstall") {
-    result = uninstall(options);
-  } else {
-    throw new Error(`unknown command: ${command}`);
+  const alias = command === "update";
+  if (alias) command = "migrate-v2";
+  if (positionals.length > 1 || !["install", "migrate-v2", "rollback", "doctor", "uninstall"].includes(command)) {
+    throw new Error("Unknown command. Use --help for available commands.");
   }
-  printResult(result, options.json);
-  if (result.healthy === false) process.exitCode = 1;
+  if (command === "rollback" && !values.backup) throw new Error("Provide the backup folder with --backup PATH");
+  const result = run(command, {
+    codexHome: values["codex-home"] || process.env.CODEX_HOME || path.join(os.homedir(), ".codex"),
+    dryRun: Boolean(values["dry-run"]),
+    noRules: Boolean(values["no-rules"]),
+    backup: values.backup,
+  });
+  if (alias) result.lines.unshift("update now runs migrate-v2.");
+  if (values.json) process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+  else {
+    for (const line of result.lines || []) process.stdout.write(line + "\n");
+    for (const issue of result.issues || []) process.stderr.write(`Issue: ${issue}\n`);
+    for (const warning of result.warnings || []) process.stderr.write(`Note: ${warning}\n`);
+  }
+  if (!result.healthy) process.exitCode = 1;
 }
 
-main().catch((error) => {
+try {
+  main();
+} catch (error) {
   process.stderr.write(`Codex Memory Lite: ${error.message}\n`);
   process.exitCode = 1;
-});
+}
