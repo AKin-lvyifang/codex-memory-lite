@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.0.0
+
+- Replace automatic project initialization and background organization with a Skill and optional instructions.
+- Run `migrate-v2` to retire v2 Hooks while keeping project records.
+
 ## 2.0.0 - 2026-07-13
 
 ### Breaking Changes
